@@ -1,0 +1,422 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>That Is a Known Lie · ACL 2020</title>
+<meta name="description" content="That is a Known Lie: Detecting Previously Fact-Checked Claims. ACL 2020. Search the paper's 16,636 fact-checked claims and see why matching words is not enough.">
+<meta property="og:title" content="That Is a Known Lie">
+<meta property="og:description" content="Has someone already fact-checked this? A task, two datasets and a model. ACL 2020.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2300694f'/%3E%3Crect x='6' y='9' width='20' height='15' rx='2' fill='%23fff'/%3E%3Cpath d='m11 16.500 3.500 3.500 7-7.500' fill='none' stroke='%23f2502f' stroke-width='3.500'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,600;12..96,700;12..96,800&display=swap">
+<style>
+:root{
+  color-scheme:light;
+  --ink:#10291f; --sec:#47614f; --green:#00694f; --green-d:#004d3a; --mint:#d8f3e4;
+  --coral:#f2502f; --coral-d:#b8310f; --peach:#ffe3d6; --butter:#ffd84d; --butter-l:#fff3c4; --sky:#bfe6ff; --sky-d:#0a5f94;
+  --m-words:#1b7fc0; --m-meaning:#c98a00; --m-both:#e0401f;
+}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:46px}
+body{margin:0;background:#fff;color:var(--ink);font:400 17px/1.55 "Bricolage Grotesque",system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1080px;margin:0 auto;padding:0 1.5rem}
+a{color:var(--green);text-underline-offset:3px}
+p{margin:.7rem 0}
+h1,h2,h3{margin:0;line-height:1.08;letter-spacing:-.025em;text-wrap:balance}
+h2{font-size:clamp(1.9rem,4.6vw,3rem);font-weight:800}
+h3{font-size:1.3rem;font-weight:700;line-height:1.2;letter-spacing:-.015em}
+.sub{max-width:62ch;font-size:1.12rem;color:var(--sec);margin:.9rem 0 0}
+section{padding:4.8rem 0}
+:focus-visible{outline:3px solid var(--coral);outline-offset:3px;border-radius:4px}
+[hidden]{display:none!important}
+
+nav{position:sticky;top:0;z-index:5;background:#fff;border-bottom:3px solid var(--ink)}
+nav .wrap{display:flex;gap:1.3rem;overflow-x:auto;scrollbar-width:none}
+nav a{flex:none;color:var(--ink);text-decoration:none;font-size:.95rem;font-weight:500;padding:.6rem 0}
+nav a:hover{text-decoration:underline;text-decoration-thickness:2px}
+nav .home{font-weight:800}
+nav a:focus-visible{outline-offset:-3px}
+
+/* hero */
+.hero{background:var(--green);color:#fff;overflow:hidden}
+.hero .wrap{display:grid;grid-template-columns:1.25fr 1fr;gap:2.5rem;align-items:center;padding-block:4rem 3.6rem}
+.venue{font-weight:700;color:var(--butter);margin:0;font-size:1.05rem}
+h1{font-size:clamp(3.2rem,8.4vw,6.2rem);font-weight:800;letter-spacing:-.05em;line-height:.92;margin:.7rem 0 1.4rem}
+.q{font-size:clamp(1.2rem,2.4vw,1.5rem);line-height:1.35;max-width:32ch;margin:0;font-weight:500}
+.authors{margin:1.4rem 0 0;font-weight:600}.authors span{white-space:nowrap}
+.aff{margin:.1rem 0 0;font-size:.97rem;color:#c5ead9;max-width:46ch}
+.links{display:flex;flex-wrap:wrap;gap:.6rem;margin:1.6rem 0 0}
+.links a{display:inline-flex;align-items:center;gap:.5rem;min-height:46px;padding:.4rem 1.1rem;border-radius:8px;background:var(--green-d);color:#fff;text-decoration:none;font-weight:600}
+.links a:first-child{background:var(--butter);color:var(--ink)}
+.links a:hover{background:#fff;color:var(--ink)}
+.links a:focus-visible{outline-color:#fff}
+.links svg{width:18px;height:18px}
+
+/* index cards */
+.pile{position:relative;height:330px;max-width:420px;width:100%;justify-self:center}
+.card{position:absolute;inset:auto;width:92%;height:225px;border-radius:10px;background:#fff;color:var(--ink);box-shadow:0 2px 0 rgba(0,0,0,.25)}
+.card.c1{background:var(--sky);transform:rotate(7deg);top:58px;left:8%}
+.card.c2{background:var(--butter);transform:rotate(-6deg);top:34px;left:0}
+.card.c3{top:44px;left:4%;padding:1.2rem 1.4rem;background-image:linear-gradient(var(--coral) 2px,transparent 2px),repeating-linear-gradient(transparent 0 31px,#d5e8f3 31px 32px);background-position:0 48px,0 50px;background-repeat:no-repeat,repeat-x;background-size:100% 2px,100% 100%}
+.card.c3 b{display:block;font-size:.95rem;line-height:1.3}
+.card.c3 p{font-size:1.32rem;line-height:32px;font-weight:600;margin:1.05rem 0 0}
+.stamp{position:absolute;right:-6px;bottom:18px;color:var(--coral);background:#fff;border:5px solid;border-radius:10px;padding:.35rem .8rem .45rem;font-weight:800;font-size:1.75rem;line-height:1;letter-spacing:-.02em;transform:rotate(-9deg);animation:slam .45s .5s cubic-bezier(.2,1.6,.4,1) backwards}
+@keyframes slam{from{transform:rotate(4deg) scale(2.6);opacity:0}}
+
+.drawer{background:var(--green-d);padding:1.3rem 0 1.1rem;overflow:hidden}
+.run{display:flex;width:max-content;animation:slide 110s linear infinite}
+.run:hover{animation-play-state:paused}
+.run ul{display:flex;gap:.9rem;list-style:none;margin:0;padding:0 .9rem 0 0}
+.run li{flex:none;width:235px;height:118px;border-radius:8px;padding:.85rem 1rem;font-weight:600;line-height:1.3;color:var(--ink);background:var(--butter)}
+.run li:nth-child(4n+2){background:var(--sky)}.run li:nth-child(4n+3){background:#ffb59e}.run li:nth-child(4n){background:#a8e6c4}
+.drawer p{color:#c5ead9;font-size:.95rem;margin:.9rem 0 0}
+@keyframes slide{to{transform:translateX(-50%)}}
+@media (prefers-reduced-motion:reduce){.run,.stamp{animation:none}.drawer{overflow-x:auto}html{scroll-behavior:auto}}
+
+/* pairs */
+.pairs{background:var(--butter)}
+.pairs .sub{color:#4d4416}
+.pair{display:grid;grid-template-columns:1fr 1fr;margin-top:1.3rem;border-radius:12px;overflow:hidden;background:#fff}
+.pair>div{padding:1.4rem 1.5rem}
+.pair>div+div{background:var(--mint)}
+.pair h3{font-size:1rem;color:var(--sec);font-weight:600;letter-spacing:0}
+.pair p{font-size:1.2rem;line-height:1.4;font-weight:500;margin:.45rem 0 0}
+.pair p+p{margin-top:1rem}
+.pair footer{grid-column:1/-1;background:var(--ink);color:#fff;padding:.65rem 1.5rem;font-weight:500}
+.pair mark{background:#ffc4b3;color:inherit;border-radius:3px;padding:0 .12em}
+
+/* search */
+.box{margin-top:1.8rem;border:3px solid var(--ink);border-radius:14px;overflow:hidden;background:#fff}
+.ask{background:var(--ink);color:#fff;padding:1.3rem 1.4rem 1.5rem}
+.ask h3{font-size:1.05rem;font-weight:600;letter-spacing:0}
+.picks{display:flex;flex-wrap:wrap;gap:.5rem;margin:.7rem 0 1.2rem}
+.picks button{font:500 .98rem/1.35 inherit;font-family:inherit;text-align:left;border:0;border-radius:8px;padding:.6rem .85rem;background:#2b493c;color:#fff;cursor:pointer}
+.picks button:hover{background:#3d6251}
+.picks button[aria-pressed=true]{background:var(--butter);color:var(--ink)}
+.ask form{display:flex;gap:.5rem}
+.ask input{flex:1;font:500 1.05rem "Bricolage Grotesque",sans-serif;padding:.7rem .9rem;border:0;border-radius:8px;color:var(--ink);background:#fff}
+.ask form button,.btn{font:700 1.02rem "Bricolage Grotesque",sans-serif;border:0;border-radius:8px;padding:.7rem 1.3rem;background:var(--coral-d);color:#fff;cursor:pointer;min-height:48px}
+.ask form button:hover,.btn:hover{background:var(--butter);color:var(--ink)}
+.ask :focus-visible{outline-color:var(--butter)}
+.verdict{padding:1.3rem 1.4rem;background:var(--sky);min-height:5.6rem}
+.verdict b{display:block;font-size:1.45rem;font-weight:800;letter-spacing:-.02em;line-height:1.2}
+.verdict p{margin:.3rem 0 0}
+.verdict.good{background:#a8e6c4}.verdict.bad{background:#ffc4b3}
+.hits{list-style:none;margin:0;padding:0;min-height:430px}
+.hits li{display:grid;grid-template-columns:4.4rem 1fr;gap:.8rem;padding:.95rem 1.4rem;border-top:2px solid #dfe9e3;align-items:baseline}
+.hits .n{font-weight:800;font-size:1.35rem;color:var(--sec);font-variant-numeric:tabular-nums;letter-spacing:-.03em}
+.hits p{margin:0;font-weight:500;line-height:1.4}
+.hits p mark{background:#cfeaff;color:inherit;border-radius:3px;padding:0 .1em}
+.hits small{display:block;font-size:.93rem;color:var(--sec);margin-top:.2rem}
+.hits li.gold{background:var(--butter-l);border-top-color:var(--butter)}
+.hits li.gold .n{color:var(--coral-d)}
+.hits .tag{display:inline-block;background:var(--coral-d);color:#fff;font-weight:700;font-size:.9rem;border-radius:5px;padding:.05rem .5rem;margin-bottom:.3rem}
+.hits .gap{display:block;padding:.4rem 1.4rem;color:var(--sec);text-align:center}
+.note{font-size:.97rem;color:var(--sec);max-width:78ch;margin:1rem 0 0}
+
+/* why */
+.why{background:var(--coral-d);color:#fff}
+.why .sub{color:#ffe3d6}
+.facts{display:grid;grid-template-columns:repeat(3,1fr);gap:2rem;margin-top:2.2rem}
+.facts b{display:block;font-size:clamp(2.6rem,6vw,4.2rem);font-weight:800;letter-spacing:-.05em;line-height:1;color:var(--butter)}
+.facts p{font-size:1.08rem;margin:.6rem 0 0}
+
+/* pipeline */
+.steps{list-style:none;margin:2.2rem 0 0;padding:0;display:grid;grid-template-columns:repeat(4,1fr);gap:1.6rem}
+.steps li{position:relative;border-radius:12px;padding:1.2rem;background:var(--mint)}
+.steps li b{display:block;font-size:1.15rem;line-height:1.25}
+.steps li p{margin:.5rem 0 0;font-size:.98rem;color:var(--sec)}
+.steps li.us{background:var(--green);color:#fff}
+.steps li.us p{color:#d8f3e4}
+.steps li+li::before{content:"";position:absolute;right:calc(100% + .25rem);top:1.5rem;width:1.1rem;height:14px;background:var(--coral);clip-path:polygon(0 35%,55% 35%,55% 0,100% 50%,55% 100%,55% 65%,0 65%)}
+.loop{margin:1.2rem 0 0;font-weight:500}
+
+/* results */
+.results{background:var(--mint)}
+.depth{border:0;padding:0;margin:1.7rem 0 0;display:flex;flex-wrap:wrap;align-items:center;gap:.45rem}
+.depth legend{float:left;font-weight:600;margin-right:.7rem;padding:0}
+.depth label{cursor:pointer}
+.depth input{position:absolute;opacity:0;pointer-events:none}
+.depth span{display:block;min-width:3.1rem;text-align:center;padding:.5rem .8rem;border-radius:8px;background:#fff;font-weight:700}
+.depth label:hover span{background:var(--butter-l)}
+.depth input:checked+span{background:var(--ink);color:#fff}
+.depth input:focus-visible+span{outline:3px solid var(--coral);outline-offset:2px}
+.charts{display:grid;grid-template-columns:1fr 1fr;gap:1.3rem;margin-top:1.4rem}
+.chart{background:#fff;border-radius:12px;padding:1.4rem 1.5rem 1.5rem}
+.chart h3 small{display:block;font-size:.98rem;font-weight:400;color:var(--sec);letter-spacing:0;margin-top:.2rem}
+.bar{margin-top:1.05rem}
+.bar div:first-child{display:flex;justify-content:space-between;font-weight:500}
+.bar b{font-variant-numeric:tabular-nums}
+.track{height:20px;background:#edf3ef;border-radius:0 4px 4px 0;margin-top:.25rem}
+.track i{display:block;height:100%;border-radius:0 4px 4px 0;background:var(--c);transition:width .35s}
+
+.sets{display:grid;grid-template-columns:1fr 1fr;gap:1.3rem;margin-top:1.8rem}
+.set{border-radius:12px;padding:1.6rem;background:var(--sky)}
+.set:nth-child(2){background:var(--peach)}
+.set h3{font-size:1.7rem;font-weight:800}
+.set b{font-weight:800}
+.btn{display:inline-flex;align-items:center;margin-top:1.4rem;text-decoration:none}
+
+.next{background:var(--sky)}
+.next ul{list-style:none;padding:0;margin:1.6rem 0 0;display:grid;grid-template-columns:1fr 1fr;gap:1.3rem}
+.next li{background:#fff;border-radius:12px;padding:1.5rem}
+.next h3 a{color:var(--ink)}
+.next p{color:var(--sec)}
+
+.cite{background:var(--green-d);color:#fff}
+.cite pre{margin:1.4rem 0 0;overflow-x:auto;font:400 .9rem/1.65 ui-monospace,Menlo,monospace;background:#003a2b;border-radius:12px;padding:1.2rem 1.3rem;color:#d8f3e4}
+.cite .btn{background:var(--butter);color:var(--ink)}.cite .btn:hover{background:#fff}
+
+@media (max-width:860px){
+  section{padding:3.4rem 0}
+  .hero .wrap{grid-template-columns:1fr;padding-block:2.6rem 2.8rem;gap:1.4rem}
+  .pair,.charts,.sets,.next ul,.facts{grid-template-columns:1fr}
+  .steps{grid-template-columns:1fr}
+  .steps li+li::before{right:auto;left:1.3rem;top:-1.3rem;transform:rotate(90deg)}
+  .facts{gap:1.6rem}
+}
+@media (max-width:520px){
+  .card{height:215px}.pile{height:300px}
+  .ask form{flex-direction:column}
+  .hits li{grid-template-columns:1fr;gap:.1rem}
+}
+</style>
+</head>
+<body>
+<nav aria-label="Sections"><div class="wrap">
+  <a class="home" href="#top">That Is a Known Lie</a>
+  <a href="#pairs">Examples</a><a href="#search">Search</a><a href="#why">Why</a><a href="#task">Task</a><a href="#results">Results</a><a href="#data">Data</a><a href="#next">Follow-ups</a><a href="#cite">Cite</a>
+</div></nav>
+
+<header class="hero" id="top">
+  <div class="wrap">
+    <div>
+      <p class="venue">ACL 2020</p>
+      <h1>That Is a Known Lie</h1>
+      <p class="q">Politicians repeat themselves and viral claims come back. Before anyone spends hours checking a claim, find out whether someone already has.</p>
+      <p class="authors"><span>Shaden Shaar</span>, <span>Nikolay Babulkov</span>, <span>Giovanni Da San Martino</span>, <span>Preslav Nakov</span></p>
+      <p class="aff">Qatar Computing Research Institute, HBKU, and Sofia University</p>
+      <div class="links">
+        <a href="https://aclanthology.org/2020.acl-main.332/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M8 13h8M8 17h8"/></svg>Paper</a>
+        <a href="https://github.com/sshaar/That-is-a-Known-Lie"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 1.7 4 3 9 3s9-1.3 9-3V5M3 12c0 1.700 4 3 9 3s9-1.300 9-3"/></svg>Data</a>
+        <a href="https://slideslive.com/38929333/that-is-a-known-lie-detecting-previously-factchecked-claims"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m10 8.500 5.500 3.500-5.500 3.500z"/></svg>Talk</a>
+        <a href="#cite"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 6-6 6 6 6M16 6l6 6-6 6"/></svg>BibTeX</a>
+      </div>
+    </div>
+    <div class="pile">
+      <div class="card c1"></div><div class="card c2"></div>
+      <div class="card c3"><b>Said in a 2016 debate</b><p>“Richard Nixon released tax returns when he was under audit.”</p><div class="stamp">Already checked</div></div>
+    </div>
+  </div>
+  <div class="drawer">
+    <div class="run"><ul id="cards"></ul><ul id="cards2" aria-hidden="true"></ul></div>
+    <div style="max-width:1080px;margin:auto;padding:0 1.5rem"><p>Claims from our Snopes database. Some of them turned out to be true.</p></div>
+  </div>
+</header>
+
+<main>
+<section id="pairs" class="pairs"><div class="wrap">
+  <h2>The same claim can look very different</h2>
+  <p class="sub">These lines come from the 2016 US presidential debates. Next to each is a claim PolitiFact had checked that helps settle it. Words they share are highlighted. Of 100 pairs we read closely, 48 could not be matched just by comparing the text.</p>
+  <div id="pairlist"></div>
+</div></section>
+
+<section id="search"><div class="wrap">
+  <h2>Try it on 16,636 checked claims</h2>
+  <p class="sub">This searches the PolitiFact claims from the paper by matching words. Pick a line someone said in a debate, speech or interview, and see how far down the list the right fact-check lands.</p>
+  <div class="box">
+    <div class="ask">
+      <h3 id="pl">Lines with a known match</h3>
+      <div class="picks" id="picks" role="group" aria-labelledby="pl"></div>
+      <h3><label for="q">Or type any claim</label></h3>
+      <form id="form" style="margin-top:.6rem"><input id="q" autocomplete="off" placeholder="The moon landing was faked" maxlength="400"><button>Search</button></form>
+    </div>
+    <div class="verdict" id="verdict" role="status"><b>Loading the claims</b><p>16,636 of them, about 1 MB.</p></div>
+    <ol class="hits" id="hits"></ol>
+  </div>
+  <p class="note">This is BM25, the word-matching baseline from the paper, running in your browser over the claim text only. Our full model also compares meaning and is not running here. Ratings are PolitiFact’s, collected up to October 2019, and each result links to its article.</p>
+</div></section>
+
+<section id="why" class="why"><div class="wrap">
+  <h2>By the time a claim is checked, it has spread</h2>
+  <p class="sub">Checking a claim by hand takes hours. Recognizing one that was already checked can take moments, even during a live interview.</p>
+  <div class="facts">
+    <div><b>6 times</b><p>faster than real news is how quickly false news spreads (Vosoughi et al., 2018).</p></div>
+    <div><b>10 minutes</b><p>is when over half of the spread of some viral claims has already happened (Zaman et al., 2014).</p></div>
+    <div><b>80 times</b><p>and more is how often one claim was repeated by President Trump, as of the paper’s writing.</p></div>
+  </div>
+</div></section>
+
+<section id="task"><div class="wrap">
+  <h2>The step everyone skipped</h2>
+  <p class="sub">Automatic fact-checking is usually drawn as four steps. As far as we know, nobody had studied the second one before, so we defined the task, built the data and set the first results.</p>
+  <ol class="steps">
+    <li><b>Is it worth checking?</b><p>Pick out claims that matter from a debate or a feed.</p></li>
+    <li class="us"><b>Has it been checked already?</b><p>Rank past fact-checks so the ones that help come first. This is our paper.</p></li>
+    <li><b>What is the evidence?</b><p>If it is new, search the web for sources.</p></li>
+    <li><b>Is it true?</b><p>Weigh the evidence and give a verdict.</p></li>
+  </ol>
+  <p class="loop">Each new verdict goes back into the database, so the second step keeps getting more useful.</p>
+</div></section>
+
+<section id="results" class="results"><div class="wrap">
+  <h2>Words and meaning work best together</h2>
+  <p class="sub">BM25 finds claims that share words. Sentence-BERT finds claims that mean similar things. Our reranker learns from both. Choose how many results a fact-checker would read, and see how often the right one is among them.</p>
+  <fieldset class="depth" id="depth"><legend>Read the top</legend></fieldset>
+  <div class="charts" id="charts" aria-live="polite"></div>
+  <p class="note">HasPositives@k on the test sets, from Tables 5 and 6. Each bar is the version of that method with the best mean reciprocal rank.</p>
+</div></section>
+
+<section id="data"><div class="wrap">
+  <h2>Two datasets of real claims</h2>
+  <p class="sub">Earlier work used claims that fact-checkers had already cleaned up. Ours are the words people actually said or tweeted.</p>
+  <div class="sets">
+    <div class="set"><h3>PolitiFact</h3><p><b>768 pairs</b> from 78 debates, speeches and other public events between 2012 and 2019, to match against <b>16,636</b> checked claims.</p></div>
+    <div class="set"><h3>Snopes</h3><p><b>1,000 tweets</b>, checked by hand and paired with the claim it makes, to match against <b>10,396</b> checked claims.</p></div>
+  </div>
+  <a class="btn" href="https://github.com/sshaar/That-is-a-Known-Lie">Get the data on GitHub</a>
+</div></section>
+
+<section id="next" class="next"><div class="wrap">
+  <h2>Where we took it next</h2>
+  <ul>
+    <li><h3><a href="https://aclanthology.org/2022.findings-emnlp.151/">Assisting the Human Fact-Checkers</a></h3><p>Findings of EMNLP 2022. Reads a whole document and finds every sentence an earlier fact-check can settle. <a href="https://github.com/firojalam/assisting-fact-checking">Code and data</a></p></li>
+    <li><h3><a href="https://aclanthology.org/2022.findings-naacl.122/">The Role of Context in Detecting Previously Fact-Checked Claims</a></h3><p>Findings of NAACL 2022. Looks at how the text around a claim helps match it.</p></li>
+  </ul>
+</div></section>
+</main>
+
+<section id="cite" class="cite"><div class="wrap">
+  <h2>Cite the paper</h2>
+  <pre id="bib" tabindex="0">@inproceedings{shaar-etal-2020-known,
+  title     = "That is a Known Lie: Detecting Previously Fact-Checked Claims",
+  author    = "Shaar, Shaden and Babulkov, Nikolay and
+               Da San Martino, Giovanni and Nakov, Preslav",
+  booktitle = "Proceedings of the 58th Annual Meeting of the
+               Association for Computational Linguistics",
+  month     = jul,
+  year      = "2020",
+  address   = "Online",
+  publisher = "Association for Computational Linguistics",
+  url       = "https://aclanthology.org/2020.acl-main.332/",
+  doi       = "10.18653/v1/2020.acl-main.332",
+  pages     = "3607--3618"
+}</pre>
+  <button class="btn" id="copy" type="button">Copy BibTeX</button>
+</div></section>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]));
+
+/* ---- card drawer ---- */
+const CARDS = ['Wombats are herding animals and inviting them into their burrows in order to escape the wildfires in Australia.','The average person swallows eight spiders per year.','A photograph shows a raccoon riding an alligator.','Bananas on a fishing boat are unlucky.','Potato chips resulted from a cook’s moment of pique.','Donald Duck was once banned in Finland because the character doesn’t wear pants.','A video captures a cat with an extremely deep meow.','The Great Wall of China is the only man-made object visible from the moon.','Rock purchased for $10 proves to be a valuable star sapphire.','A photograph shows a shark swimming down a highway after a hurricane.','Bubble Yum chewing gum contains spider eggs.','A video shows a group of ducks patiently waiting at a traffic light.'];
+$('cards').innerHTML = $('cards2').innerHTML = CARDS.map((c) => `<li>${c}</li>`).join('');
+
+/* ---- word helpers ---- */
+const tok = (s) => s.toLowerCase().replace(/[’']/g, '').match(/[a-z0-9]+/g) ?? [];
+const SMALL = new Set('a an and are as at be been but by did do for from had has have he her him his i in is it its more no not of on one or our says said she so that the their them then they this to took up was we were what when which who will with would you your'.split(' '));
+const mark = (text, other) => {
+  const has = new Set(tok(other));
+  return text.split(/([A-Za-z0-9’']+)/).map((p) => { const w = tok(p)[0]; return w && has.has(w) && !SMALL.has(w) ? `<mark>${esc(p)}</mark>` : esc(p); }).join('');
+};
+
+/* ---- pairs: Table 1 ---- */
+const PAIRS = [
+  ['Richard Nixon released tax returns when he was under audit.', ['Richard Nixon released tax returns when he was under audit.'], 'Easy: word for word the same.'],
+  ['Hillary wants to give amnesty.', ['Says Hillary Clinton “wants to have open borders.”'], 'Harder: only a name and a verb in common.'],
+  ['He actually advocated for the actions we took in Libya and urged that Gadhafi be taken out, after actually doing some business with him one time.', ['Says Donald Trump is “on record extensively supporting the intervention in Libya.”', 'When Moammar Gadhafi was set to visit the United Nations, and no one would let him stay in New York, Trump allowed Gadhafi to set up an elaborate tent at his Westchester County (New York) estate.'], 'Hardest: one sentence, two claims, each checked separately.'],
+];
+$('pairlist').innerHTML = PAIRS.map(([said, checked, note]) => `<article class="pair"><div><h3>Said in a debate</h3><p>${mark(said, checked.join(' '))}</p></div><div><h3>Already checked</h3>${checked.map((c) => `<p>${mark(c, said)}</p>`).join('')}</div><footer>${note}</footer></article>`).join('');
+
+/* ---- search: BM25 over the claim text ---- */
+// [what was said, who and when, paths of the PolitiFact articles experts matched to it]
+const PICKS = /*PICKS*/[["He could have gotten all of the protections of being a whistleblower.", "Clinton, 2015", ["/truth-o-meter/statements/2015/oct/14/hillary-clinton/clinton-says-nsa-leaker-snowden-failed-use-whistle/"]], ["We’re the highest taxed nation in the world.", "Trump, 2016", ["/truth-o-meter/statements/2015/aug/28/donald-trump/donald-trump-says-us-most-highly-taxed-nation-worl/", "/truth-o-meter/statements/2016/feb/07/donald-trump/trump-calls-us-highest-taxed-country-world/"]], ["It provides AIDS drugs to about 11.5 million people.", "Kaine, 2016", ["/global-news/statements/2016/jun/15/hillary-clinton/clinton-clinton-foundation-helped-9-million-lower-/"]], ["Hillary wants to give amnesty.", "Trump, 2016", ["/truth-o-meter/statements/2016/oct/20/donald-trump/donald-trump-says-hillary-clinton-wants-have-open-/"]], ["Approximately half of new illegal immigrants came on temporary visas and then never left.", "Trump, 2016", ["/florida/statements/2015/jul/29/marco-rubio/rubio-says-40-percent-illegal-immigrants-are-overs/"]], ["I mean if you look, this administration created ISIS by leaving at the wrong time.", "Trump, 2017", ["/truth-o-meter/statements/2016/aug/11/donald-trump/donald-trump-pants-fire-claim-obama-founded-isis-c/"]]];
+let CLAIMS, POST, LEN, AVG;
+function index(rows) {
+  CLAIMS = rows; POST = new Map(); LEN = []; let sum = 0;
+  rows.forEach(([text], i) => {
+    const words = tok(text), n = new Map();
+    for (const w of words) n.set(w, (n.get(w) ?? 0) + 1);
+    for (const [w, c] of n) { if (!POST.has(w)) POST.set(w, []); POST.get(w).push(i, c); }
+    LEN.push(words.length); sum += words.length;
+  });
+  AVG = sum / rows.length;
+}
+function search(q) {
+  const s = new Map(), N = CLAIMS.length;
+  for (const w of new Set(tok(q))) {
+    const p = POST.get(w); if (!p) continue;
+    const df = p.length / 2, idf = Math.log(1 + (N - df + .5) / (df + .5));
+    for (let k = 0; k < p.length; k += 2) { const i = p[k], c = p[k+1]; s.set(i, (s.get(i) ?? 0) + idf * c * 2.2 / (c + 1.2 * (.25 + .75 * LEN[i] / AVG))); }
+  }
+  return [...s].sort((a, b) => b[1] - a[1] || a[0] - b[0]).map(([i]) => i);
+}
+const row = (i, rank, q, gold) => {
+  const [text, rating, path, who] = CLAIMS[i];
+  return `<li class="${gold ? 'gold' : ''}"><span class="n">${rank.toLocaleString('en-US')}</span><div>${gold ? '<span class="tag">The right match</span>' : ''}<p>${mark(text, q)}</p><small>Claimed by ${esc(who)}, rated <a href="https://www.politifact.com${encodeURI(path)}">${esc(rating)}</a> by PolitiFact</small></div></li>`;
+};
+function show(q, gold) {
+  const order = search(q), v = $('verdict'), top = order.slice(0, 5);
+  let html = top.map((i, k) => row(i, k + 1, q, gold?.has(i))).join('');
+  if (!order.length) { v.className = 'verdict bad'; v.innerHTML = '<b>No claim shares a word with that</b><p>Try naming a person, place or topic.</p>'; }
+  else if (!gold) { v.className = 'verdict'; v.innerHTML = `<b>${order.length.toLocaleString('en-US')} claims share a word with yours</b><p>These five are the closest. Whether one of them settles it is for you to judge.</p>`; }
+  else {
+    const at = order.findIndex((i) => gold.has(i)), rank = at + 1;
+    if (rank > 5) html = top.slice(0, 4).map((i, k) => row(i, k + 1, q)).join('') + `<li class="gap">${(rank - 5).toLocaleString('en-US')} more</li>` + row(order[at], rank, q, true);
+    v.className = 'verdict ' + (rank === 1 ? 'good' : rank > 5 ? 'bad' : '');
+    v.innerHTML = rank === 1 ? '<b>Found it first</b><p>The two share enough words that a simple search is all you need.</p>'
+      : rank <= 5 ? `<b>Close: it came in at number ${rank}</b><p>A fact-checker skimming the first few results would spot it.</p>`
+      : `<b>${rank > 20 ? 'Buried' : 'Further down,'} at number ${rank.toLocaleString('en-US')}</b><p>They are about the same thing but use different words, so word matching puts other claims first.</p>`;
+  }
+  $('hits').innerHTML = html;
+}
+let current = 0;
+function pick(k) {
+  current = k;
+  [...$('picks').children].forEach((b, i) => b.setAttribute('aria-pressed', i === k));
+  if (!CLAIMS) return;
+  if (k < 0) return show($('q').value.trim());
+  const paths = new Set(PICKS[k][2]);
+  show(PICKS[k][0], new Set(CLAIMS.flatMap((c, i) => paths.has(c[2]) ? [i] : [])));
+}
+$('picks').innerHTML = PICKS.map(([t, who]) => `<button type="button">“${esc(t)}” <span style="opacity:.8">${who}</span></button>`).join('');
+[...$('picks').children].forEach((b, i) => b.addEventListener('click', () => { $('q').value = ''; pick(i); }));
+$('form').addEventListener('submit', (e) => { e.preventDefault(); if ($('q').value.trim()) pick(-1); });
+pick(0);
+new IntersectionObserver((es, o) => {
+  if (!es.some((e) => e.isIntersecting)) return;
+  o.disconnect();
+  fetch('claims.json').then((r) => { if (!r.ok) throw r.status; return r.json(); }).then((d) => { index(d); pick(current); })
+    .catch(() => { $('verdict').className = 'verdict bad'; $('verdict').innerHTML = '<b>The claims did not load</b><p>Reload the page to try again.</p>'; });
+}, { rootMargin: '900px' }).observe($('search'));
+
+/* ---- results: HasPositives@k ---- */
+const K = [1, 3, 5, 10, 20, 50];
+const RES = [
+  ['PolitiFact', 'Debates and speeches', [[.488,.614,.653,.700,.740,.811],[.457,.551,.598,.622,.685,.756],[.535,.654,.685,.740,.787,.819]]],
+  ['Snopes', 'Tweets', [[.558,.739,.774,.814,.849,.879],[.457,.603,.648,.693,.724,.794],[.693,.874,.894,.915,.925,.930]]],
+];
+const METHODS = [['Words only (BM25)','--m-words'],['Meaning only (Sentence-BERT)','--m-meaning'],['Both (our reranker)','--m-both']];
+$('depth').insertAdjacentHTML('beforeend', K.map((k, i) => `<label><input type="radio" name="k" value="${i}" ${k === 5 ? 'checked' : ''} autocomplete="off"><span>${k}</span></label>`).join(''));
+$('charts').innerHTML = RES.map(([n, d]) => `<div class="chart"><h3>${n}<small>${d}</small></h3>${METHODS.map(([m, c]) => `<div class="bar"><div><span>${m}</span><b></b></div><div class="track"><i style="--c:var(${c})"></i></div></div>`).join('')}</div>`).join('');
+function bars() {
+  const k = +document.querySelector('[name=k]:checked').value;
+  [...$('charts').children].forEach((el, s) => el.querySelectorAll('.bar').forEach((b, m) => {
+    const v = (RES[s][2][m][k] * 100).toFixed(1) + '%';
+    b.querySelector('b').textContent = v; b.querySelector('i').style.width = v;
+  }));
+}
+$('depth').addEventListener('change', bars); bars();
+
+$('copy').addEventListener('click', async () => {
+  const b = $('copy');
+  try { await navigator.clipboard.writeText($('bib').textContent); b.textContent = 'Copied'; }
+  catch { getSelection().selectAllChildren($('bib')); b.textContent = 'Press Cmd or Ctrl+C'; }
+  setTimeout(() => (b.textContent = 'Copy BibTeX'), 2500);
+});
+</script>
+</body>
+</html>
